@@ -1,3 +1,4 @@
+mod lexer;
 mod compiler;
 
 fn print_usage() {
