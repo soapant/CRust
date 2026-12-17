@@ -1,13 +1,17 @@
 #[derive(Debug, Clone, PartialEq)]
 
 pub enum Token {
-    Int,          // keyword `int`
-    Return,       // keyword `return`
-    Ident(String),// variable/function names
-    Number(i64),  // integer literals
+    Int,          
+    Return,       
+    Ident(String),
+    Number(i64),  
     LParen, RParen,
     LBrace, RBrace,
     Semicolon,
+    Plus,
+    Minus,
+    Star,
+    Slash,
     Eof,
 }
 
@@ -25,6 +29,10 @@ pub fn lex(source: &str) -> Vec<Token> {
             '{' => { tokens.push(Token::LBrace); i += 1; }
             '}' => { tokens.push(Token::RBrace); i += 1; }
             ';' => { tokens.push(Token::Semicolon); i += 1; }
+            '+' => { tokens.push(Token::Plus); i += 1; }
+            '-' => { tokens.push(Token::Minus); i += 1; }
+            '*' => { tokens.push(Token::Star); i += 1; }
+            '/' => { tokens.push(Token::Slash); i += 1; }
             '0'..='9' => {
                 let start = i;
                 while i < bytes.len() && (bytes[i] as char).is_ascii_digit() { i += 1; }

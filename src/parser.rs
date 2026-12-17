@@ -3,7 +3,11 @@ use crate::lexer::Token;
 #[derive(Debug, Clone)]
 pub enum Expr {
     Number(i64),
+    Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
 }
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum BinOp { Add, Sub, Mul, Div }
 
 #[derive(Debug, Clone)]
 pub enum Stmt {
@@ -80,8 +84,43 @@ impl Parser {
     }
 
     fn parse_expr(&mut self) -> Expr {
+        let mut left = self.parse_term();
+        loop {
+            let op = match self.peek() {
+                Token::Plus => BinOp::Add,
+                Token::Minus => BinOp::Sub,
+                _ => break,
+            };
+            self.bump();
+            let right = self.parse_term();
+            left = Expr::Binary { op, lhs: Box::new(left), rhs: Box::new(right) };
+        }
+        left
+    }
+
+    fn parse_term(&mut self) -> Expr {
+        let mut left = self.parse_factor();
+        loop {
+            let op = match self.peek() {
+                Token::Star => BinOp::Mul,
+                Token::Slash => BinOp::Div,
+                _ => break,
+            };
+            self.bump();
+            let right = self.parse_factor();
+            left = Expr::Binary { op, lhs: Box::new(left), rhs: Box::new(right) };
+        }
+        left
+    }
+
+    fn parse_factor(&mut self) -> Expr {
         match self.bump() {
             Token::Number(n) => Expr::Number(n),
+            Token::LParen => {
+                let e = self.parse_expr();
+                self.expect(Token::RParen);
+                e
+            }
             other => panic!("expected expression, got {:?}", other),
         }
     }
