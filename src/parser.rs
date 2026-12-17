@@ -4,6 +4,7 @@ use crate::lexer::Token;
 pub enum Expr {
     Number(i64),
     Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
+    Var(String),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -12,6 +13,7 @@ pub enum BinOp { Add, Sub, Mul, Div }
 #[derive(Debug, Clone)]
 pub enum Stmt {
     Return(Expr),
+    Decl { name: String, init: Expr },
 }
 
 #[derive(Debug, Clone)]
@@ -77,10 +79,26 @@ impl Parser {
     }
 
     fn parse_statement(&mut self) -> Stmt {
-        self.expect(Token::Return);
-        let expr = self.parse_expr();
-        self.expect(Token::Semicolon);
-        Stmt::Return(expr)
+        match self.peek() {
+            Token::Return => {
+                self.bump();
+                let expr = self.parse_expr();
+                self.expect(Token::Semicolon);
+                Stmt::Return(expr)
+            }
+            Token::Int => {
+                self.bump();
+                let name = match self.bump() {
+                    Token::Ident(s) => s,
+                    other => panic!("expected variable name, got {:?}", other),
+                };
+                self.expect(Token::Equals);
+                let init = self.parse_expr();
+                self.expect(Token::Semicolon);
+                Stmt::Decl { name, init }
+            }
+            other => panic!("expected statement, got {:?}", other),
+        }
     }
 
     fn parse_expr(&mut self) -> Expr {
@@ -116,6 +134,7 @@ impl Parser {
     fn parse_factor(&mut self) -> Expr {
         match self.bump() {
             Token::Number(n) => Expr::Number(n),
+            Token::Ident(name) => Expr::Var(name),
             Token::LParen => {
                 let e = self.parse_expr();
                 self.expect(Token::RParen);

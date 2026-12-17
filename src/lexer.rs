@@ -11,6 +11,7 @@ pub enum Token {
     Plus,
     Minus,
     Star,
+    Equals,
     Slash,
     Eof,
 }
@@ -33,6 +34,7 @@ pub fn lex(source: &str) -> Vec<Token> {
             '-' => { tokens.push(Token::Minus); i += 1; }
             '*' => { tokens.push(Token::Star); i += 1; }
             '/' => { tokens.push(Token::Slash); i += 1; }
+            '=' => { tokens.push(Token::Equals); i += 1; }
             '0'..='9' => {
                 let start = i;
                 while i < bytes.len() && (bytes[i] as char).is_ascii_digit() { i += 1; }
