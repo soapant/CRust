@@ -10,7 +10,7 @@ pub fn generate(program: &Program) -> String {
 
 fn gen_function(func: &Function) -> String {
     let mut s = String::new();
-    s.push_str(&format!("global {}\n", func.name));
+    s.push_str(&format!(".globl {}\n", func.name));
     s.push_str(&format!("{}:\n", func.name));
     for stmt in &func.body {
         s.push_str(&gen_stmt(stmt));
@@ -30,6 +30,6 @@ fn gen_stmt(stmt: &Stmt) -> String {
 
 fn gen_expr(expr: &Expr) -> String {
     match expr {
-        Expr::Number(n) => format!("    mov rax, {}\n", n),
+        Expr::Number(n) => format!("    mov ${}, %rax\n", n),
     }
 }
