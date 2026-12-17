@@ -47,6 +47,7 @@ impl Parser {
             panic!("expected {:?}, got {:?}", expected, got);
         }
     }
+
     pub fn parse_program(&mut self) -> Program {
         let func = self.parse_function();
         self.expect(Token::Eof);
@@ -60,6 +61,7 @@ impl Parser {
             other => panic!("expected function name, got {:?}", other),
         };
         self.expect(Token::LParen);
+        //positional args here
         self.expect(Token::RParen);
         self.expect(Token::LBrace);
         let mut body = Vec::new();
