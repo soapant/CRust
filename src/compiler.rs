@@ -1,5 +1,6 @@
-
 pub fn compile_file(source: &str){
     let tokens = crate::lexer::lex(source);
-    println!("{tokens:?}");
+    let mut parser = crate::parser::Parser::new(tokens);
+    let program = parser.parse_program();
+    println!("{program:#?}");
 }

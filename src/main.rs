@@ -1,5 +1,6 @@
 mod lexer;
 mod compiler;
+mod parser;
 
 fn print_usage() {
   println!("Usage: ./rustc {{file_path}} [options]");

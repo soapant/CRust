@@ -1,0 +1,86 @@
+use crate::lexer::Token;
+
+#[derive(Debug, Clone)]
+pub enum Expr {
+    Number(i64),
+}
+
+#[derive(Debug, Clone)]
+pub enum Stmt {
+    Return(Expr),
+}
+
+#[derive(Debug, Clone)]
+pub struct Function {
+    pub name: String,
+    pub body: Vec<Stmt>,
+}
+
+#[derive(Debug, Clone)]
+pub struct Program {
+    pub functions: Vec<Function>,
+}
+
+pub struct Parser {
+    tokens: Vec<Token>,
+    pos: usize,
+}
+
+impl Parser {
+    pub fn new(tokens: Vec<Token>) -> Self {
+        Parser { tokens, pos: 0 }
+    }
+
+    fn peek(&self) -> &Token {
+        &self.tokens[self.pos]
+    }
+
+    fn bump(&mut self) -> Token {
+        let t = self.tokens[self.pos].clone();
+        self.pos += 1;
+        t
+    }
+
+    fn expect(&mut self, expected: Token) {
+        let got = self.bump();
+        if got != expected {
+            panic!("expected {:?}, got {:?}", expected, got);
+        }
+    }
+    pub fn parse_program(&mut self) -> Program {
+        let func = self.parse_function();
+        self.expect(Token::Eof);
+        Program { functions: vec![func] }
+    }
+
+    fn parse_function(&mut self) -> Function {
+        self.expect(Token::Int);
+        let name = match self.bump() {
+            Token::Ident(s) => s,
+            other => panic!("expected function name, got {:?}", other),
+        };
+        self.expect(Token::LParen);
+        self.expect(Token::RParen);
+        self.expect(Token::LBrace);
+        let mut body = Vec::new();
+        while *self.peek() != Token::RBrace {
+            body.push(self.parse_statement());
+        }
+        self.expect(Token::RBrace);
+        Function { name, body }
+    }
+
+    fn parse_statement(&mut self) -> Stmt {
+        self.expect(Token::Return);
+        let expr = self.parse_expr();
+        self.expect(Token::Semicolon);
+        Stmt::Return(expr)
+    }
+
+    fn parse_expr(&mut self) -> Expr {
+        match self.bump() {
+            Token::Number(n) => Expr::Number(n),
+            other => panic!("expected expression, got {:?}", other),
+        }
+    }
+}
