@@ -19,7 +19,10 @@ pub enum BinOp { Add, Sub, Mul, Div }
 pub enum Stmt {
     Return(Expr),
     Decl { name: String, init: Expr },
+    Assign { name: String, expr: Expr },
     If { cond: Expr, then: Box<Stmt> },
+    While { cond: Expr, body: Box<Stmt> },
+    Block(Vec<Stmt>),
 }
 
 #[derive(Debug, Clone)]
@@ -110,6 +113,33 @@ impl Parser {
                 self.expect(Token::RParen);
                 let then = Box::new(self.parse_statement());
                 Stmt::If { cond, then }
+            }
+            Token::While => {
+                self.bump();
+                self.expect(Token::LParen);
+                let cond = self.parse_expr();
+                self.expect(Token::RParen);
+                let body = Box::new(self.parse_statement());
+                Stmt::While { cond, body }
+            }
+            Token::LBrace => {
+                self.bump();
+                let mut stmts = Vec::new();
+                while *self.peek() != Token::RBrace {
+                    stmts.push(self.parse_statement());
+                }
+                self.expect(Token::RBrace);
+                Stmt::Block(stmts)
+            }
+            Token::Ident(_) => {
+                let name = match self.bump() {
+                    Token::Ident(s) => s,
+                    other => panic!("expected variable name, got {:?}", other),
+                };
+                self.expect(Token::Equals);
+                let expr = self.parse_expr();
+                self.expect(Token::Semicolon);
+                Stmt::Assign { name, expr }
             }
             other => panic!("expected statement, got {:?}", other),
         }

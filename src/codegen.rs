@@ -69,6 +69,32 @@ impl Codegen {
                 s.push_str(&format!(".L_end_{}:\n", end));
                 s
             }
+            Stmt::While { cond, body } => {
+                let start = self.new_label();
+                let end = self.new_label();
+                let mut s = String::new();
+                s.push_str(&format!(".L_start_{}:\n", start));
+                s.push_str(&self.gen_expr(cond));          
+                s.push_str("    cmp $0, %eax\n");
+                s.push_str(&format!("    je .L_end_{}\n", end));   
+                s.push_str(&self.gen_stmt(body));           
+                s.push_str(&format!("    jmp .L_start_{}\n", start)); 
+                s.push_str(&format!(".L_end_{}:\n", end));
+                s
+            }
+            Stmt::Block(stmts) => {
+                let mut s = String::new();
+                for st in stmts {
+                    s.push_str(&self.gen_stmt(st));
+                }
+                s
+            }
+            Stmt::Assign { name, expr } => {
+                let mut s = self.gen_expr(expr);                    
+                let offset = self.vars[name];                       
+                s.push_str(&format!("    mov %eax, -{}(%rbp)\n", offset));
+                s
+            }
         }
     }
 

@@ -21,6 +21,7 @@ pub enum Token {
     Neq,
     Eof,
     If,
+    While,
 }
 
 pub fn lex(source: &str) -> Vec<Token> {
@@ -85,6 +86,7 @@ pub fn lex(source: &str) -> Vec<Token> {
                     "int" => Token::Int,
                     "return" => Token::Return,
                     "if" => Token::If,
+                    "while" => Token::While,
                     _ => Token::Ident(word.to_string()),
                 });
             }
