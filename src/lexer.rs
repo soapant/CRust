@@ -8,6 +8,7 @@ pub enum Token {
     LParen, RParen,
     LBrace, RBrace,
     Semicolon,
+    Comma,
     Plus,
     Minus,
     Star,
@@ -44,6 +45,7 @@ pub fn lex(source: &str) -> Vec<Token> {
             '{' => { tokens.push(Token::LBrace); i += 1; }
             '}' => { tokens.push(Token::RBrace); i += 1; }
             ';' => { tokens.push(Token::Semicolon); i += 1; }
+            ',' => { tokens.push(Token::Comma); i += 1; }
             '+' => {
                 if i + 1 < bytes.len() && bytes[i+1] == b'=' {
                     tokens.push(Token::PlusEq); i += 2;

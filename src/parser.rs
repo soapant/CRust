@@ -5,6 +5,7 @@ pub enum Expr {
     Number(i64),
     Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
     Compare { op: CmpOp, lhs: Box<Expr>, rhs: Box<Expr> },
+    Call { name: String, args: Vec<Expr> }, 
     Neg(Box<Expr>),
     Var(String),
 }
@@ -23,12 +24,14 @@ pub enum Stmt {
     If { cond: Expr, then: Box<Stmt> },
     While { cond: Expr, body: Box<Stmt> },
     Block(Vec<Stmt>),
+    ExprStmt(Expr),
 }
 
 #[derive(Debug, Clone)]
 pub struct Function {
     pub name: String,
     pub body: Vec<Stmt>,
+    pub params: Vec<String>,
 }
 
 #[derive(Debug, Clone)]
@@ -50,6 +53,10 @@ impl Parser {
         &self.tokens[self.pos]
     }
 
+    fn peek2(&self) -> &Token {
+        self.tokens.get(self.pos + 1).unwrap_or_else(|| self.peek())
+    }
+
     fn bump(&mut self) -> Token {
         let t = self.tokens[self.pos].clone();
         self.pos += 1;
@@ -64,9 +71,12 @@ impl Parser {
     }
 
     pub fn parse_program(&mut self) -> Program {
-        let func = self.parse_function();
+        let mut functions = Vec::new();
+        while *self.peek() != Token::Eof {
+            functions.push(self.parse_function());
+        }
         self.expect(Token::Eof);
-        Program { functions: vec![func] }
+        Program { functions }
     }
 
     fn parse_function(&mut self) -> Function {
@@ -76,7 +86,17 @@ impl Parser {
             other => panic!("expected function name, got {:?}", other),
         };
         self.expect(Token::LParen);
-        //positional args here
+        let mut params = Vec::new();
+        if *self.peek() != Token::RParen {
+            loop {
+                self.expect(Token::Int);
+                match self.bump() {
+                    Token::Ident(s) => params.push(s),
+                    other => panic!("expected parameter name, got {:?}", other),
+                }
+                if *self.peek() == Token::Comma { self.bump(); } else { break; }
+            }
+        }
         self.expect(Token::RParen);
         self.expect(Token::LBrace);
         let mut body = Vec::new();
@@ -84,7 +104,7 @@ impl Parser {
             body.push(self.parse_statement());
         }
         self.expect(Token::RBrace);
-        Function { name, body }
+        Function { name, body, params }
     }
 
     fn parse_statement(&mut self) -> Stmt {
@@ -132,22 +152,28 @@ impl Parser {
                 Stmt::Block(stmts)
             }
             Token::Ident(_) => {
-                let name = match self.bump() {
-                    Token::Ident(s) => s,
-                    other => panic!("expected variable name, got {:?}", other),
-                };
-                // `x op= e` desugars to `x = x op e`, reusing Assign codegen.
-                let expr = match self.bump() {
-                    Token::Equals => self.parse_expr(),
-                    Token::PlusEq => self.compound(BinOp::Add, &name),
-                    Token::MinusEq => self.compound(BinOp::Sub, &name),
-                    Token::StarEq => self.compound(BinOp::Mul, &name),
-                    Token::SlashEq => self.compound(BinOp::Div, &name),
-                    Token::PercentEq => self.compound(BinOp::Mod, &name),
-                    other => panic!("expected assignment operator, got {:?}", other),
-                };
-                self.expect(Token::Semicolon);
-                Stmt::Assign { name, expr }
+                let is_call = *self.peek2() == Token::LParen;
+                if is_call {
+                    let expr = self.parse_expr();
+                    self.expect(Token::Semicolon);
+                    Stmt::ExprStmt(expr)
+                } else {
+                    let name = match self.bump() {
+                        Token::Ident(s) => s,
+                        other => panic!("expected variable name, got {:?}", other),
+                    };
+                    let expr = match self.bump() {
+                        Token::Equals => self.parse_expr(),
+                        Token::PlusEq => self.compound(BinOp::Add, &name),
+                        Token::MinusEq => self.compound(BinOp::Sub, &name),
+                        Token::StarEq => self.compound(BinOp::Mul, &name),
+                        Token::SlashEq => self.compound(BinOp::Div, &name),
+                        Token::PercentEq => self.compound(BinOp::Mod, &name),
+                        other => panic!("expected assignment operator, got {:?}", other),
+                    };
+                    self.expect(Token::Semicolon);
+                    Stmt::Assign { name, expr }
+                }
             }
             other => panic!("expected statement, got {:?}", other),
         }
@@ -214,7 +240,22 @@ impl Parser {
             Token::Minus => Expr::Neg(Box::new(self.parse_factor())),
             Token::Plus => self.parse_factor(),
             Token::Number(n) => Expr::Number(n),
-            Token::Ident(name) => Expr::Var(name),
+            Token::Ident(name) => {
+                if *self.peek() == Token::LParen {
+                    self.bump();
+                    let mut args = Vec::new();
+                    if *self.peek() != Token::RParen {
+                        loop {
+                            args.push(self.parse_expr());
+                            if *self.peek() == Token::Comma { self.bump(); } else { break; }
+                        }
+                    }
+                    self.expect(Token::RParen);
+                    Expr::Call { name, args }
+                } else {
+                    Expr::Var(name)
+                }
+            }
             Token::LParen => {
                 let e = self.parse_expr();
                 self.expect(Token::RParen);

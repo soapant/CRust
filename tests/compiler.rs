@@ -183,3 +183,80 @@ fn division_and_modulo_signs() {
         254,
     );
 }
+
+#[test]
+fn functions() {
+    check(
+        "one_param",
+        "int foo(int x) { return x + 1; } \
+         int main() { int x = 1; return foo(x); }",
+        2,
+    );
+    check(
+        "two_params",
+        "int add(int a, int b) { return a + b; } \
+         int main() { return add(20, 22); }",
+        42,
+    );
+    check(
+        "zero_params",
+        "int seven() { return 7; } int main() { return seven(); }",
+        7,
+    );
+    check(
+        "expr_args",
+        "int add(int a, int b) { return a + b; } \
+         int main() { return add(20 + 1, 21); }",
+        42,
+    );
+    check(
+        "param_and_local",
+        "int add(int a, int b) { int s = a + b; return s; } \
+         int main() { return add(20, 22); }",
+        42,
+    );
+    check(
+        "call_in_expr",
+        "int foo(int x) { return x + 1; } \
+         int main() { return foo(1) + 40; }",
+        42,
+    );
+    check(
+        "nested_call_later_arg",
+        "int add(int a, int b) { return a + b; } \
+         int inc(int x) { return x + 1; } \
+         int main() { return add(40, inc(1)); }",
+        42,
+    );
+    check(
+        "nested_call_first_arg",
+        "int add(int a, int b) { return a + b; } \
+         int inc(int x) { return x + 1; } \
+         int main() { return add(inc(41), 0); }",
+        42,
+    );
+    check(
+        "call_statement",
+        "int foo(int x) { return x + 1; } \
+         int main() { foo(1); return 7; }",
+        7,
+    );
+    check(
+        "same_param_name",
+        "int foo(int x) { return x + 1; } \
+         int bar(int x) { return x * 2; } \
+         int main() { return foo(1) + bar(10); }",
+        22,
+    );
+}
+
+#[test]
+fn recursive_functions() {
+    check(
+        "factorial",
+        "int fact(int n) { if (n <= 1) return 1; \
+         return n * fact(n - 1); } \
+         int main() { return fact(5); }",
+        120,
+    );
+}

@@ -33,12 +33,19 @@ impl Codegen {
     }
 
     fn gen_function(&mut self, func: &Function) -> String {
+        self.vars.clear();
+        self.next_offset = 1;
         let mut s = String::new();
         s.push_str(&format!(".globl {}\n", func.name));
         s.push_str(&format!("{}:\n", func.name));
         s.push_str("    push %rbp\n");
         s.push_str("    mov %rsp, %rbp\n");
-        s.push_str("    sub $16, %rsp\n");       
+        s.push_str("    sub $16, %rsp\n");
+        for (i, param) in func.params.iter().enumerate() {
+            let offset = self.alloc_var(param);
+            let reg = ["%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"][i];
+            s.push_str(&format!("    mov {}, -{}(%rbp)\n", reg, offset));
+        }
         for stmt in &func.body {
             s.push_str(&self.gen_stmt(stmt));
         }
@@ -89,6 +96,7 @@ impl Codegen {
                 }
                 s
             }
+            Stmt::ExprStmt(expr) => self.gen_expr(expr),
             Stmt::Assign { name, expr } => {
                 let mut s = self.gen_expr(expr);                    
                 let offset = self.vars[name];                       
@@ -149,6 +157,20 @@ impl Codegen {
                     CmpOp::Neq => s.push_str("    setne %al\n"),
                 }
                 s.push_str("    movzbl %al, %eax\n");    
+                s
+            }
+            Expr::Call { name, args } => {
+                let mut s = String::new();
+                for arg in args {
+                    s.push_str(&self.gen_expr(arg));
+                    s.push_str("    push %rax\n");
+                }
+                for i in (0..args.len()).rev() {
+                    let reg = ["%edi", "%esi", "%edx", "%ecx", "%r8d", "%r9d"][i];
+                    s.push_str("    pop %rax\n");
+                    s.push_str(&format!("    mov %eax, {}\n", reg));
+                }
+                s.push_str(&format!("    call {}\n", name));
                 s
             }
         }
