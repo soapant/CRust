@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "rustc"
+name = "crust"
 version = "0.1.0"

@@ -1,14 +1,21 @@
-use crate::parser::{Program, Function, Stmt, Expr};
+use crate::parser::{Program, Function, Stmt, Expr,CmpOp};
 use std::collections::HashMap;
 
 pub struct Codegen {
     next_offset: usize,            
     vars: std::collections::HashMap<String, usize>,
+    next_label: usize, 
 }
 
 impl Codegen {
     pub fn new() -> Self {
-        Codegen { next_offset: 0, vars: HashMap::new() }
+        Codegen { next_offset: 1, vars: HashMap::new(), next_label: 0 }
+    }
+
+    fn new_label(&mut self) -> usize {
+        let l = self.next_label;
+        self.next_label += 1;
+        l
     }
 
     fn alloc_var(&mut self, name: &str) -> usize {
@@ -53,6 +60,15 @@ impl Codegen {
                 s.push_str(&format!("    mov %eax, -{}(%rbp)\n", offset)); 
                 s
             }
+            Stmt::If { cond, then } => {
+                let end = self.new_label();
+                let mut s = self.gen_expr(cond);        
+                s.push_str("    cmp $0, %eax\n");       
+                s.push_str(&format!("    je .L_end_{}\n", end));   
+                s.push_str(&self.gen_stmt(then));
+                s.push_str(&format!(".L_end_{}:\n", end));
+                s
+            }
         }
     }
 
@@ -63,6 +79,11 @@ impl Codegen {
                 format!("    mov -{}(%rbp), %eax\n", offset)
             }
             Expr::Number(n) => format!("    mov ${}, %eax\n", n),
+            Expr::Neg(inner) => {
+                let mut s = self.gen_expr(inner);
+                s.push_str("    neg %eax\n");
+                s
+            }
             Expr::Binary { op, lhs, rhs } => {
                 let mut s = self.gen_expr(lhs);
                 s.push_str("    push %rax\n");          
@@ -82,6 +103,23 @@ impl Codegen {
                         s.push_str("    idiv %r8d\n");        
                     }
                 }
+                s
+            }
+            Expr::Compare { op, lhs, rhs } => {
+                let mut s = self.gen_expr(lhs);
+                s.push_str("    push %rax\n");
+                s.push_str(&self.gen_expr(rhs));
+                s.push_str("    pop %rcx\n");
+                s.push_str("    cmp %eax, %ecx\n");     
+                match op {
+                    CmpOp::Lt => s.push_str("    setl %al\n"),    
+                    CmpOp::Gt => s.push_str("    setg %al\n"),
+                    CmpOp::Le => s.push_str("    setle %al\n"),
+                    CmpOp::Ge => s.push_str("    setge %al\n"),
+                    CmpOp::Eq => s.push_str("    sete %al\n"),
+                    CmpOp::Neq => s.push_str("    setne %al\n"),
+                }
+                s.push_str("    movzbl %al, %eax\n");    
                 s
             }
         }

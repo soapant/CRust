@@ -4,8 +4,13 @@ use crate::lexer::Token;
 pub enum Expr {
     Number(i64),
     Binary { op: BinOp, lhs: Box<Expr>, rhs: Box<Expr> },
+    Compare { op: CmpOp, lhs: Box<Expr>, rhs: Box<Expr> },
+    Neg(Box<Expr>),
     Var(String),
 }
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum CmpOp { Lt, Gt, Le, Ge, Eq, Neq }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum BinOp { Add, Sub, Mul, Div }
@@ -14,6 +19,7 @@ pub enum BinOp { Add, Sub, Mul, Div }
 pub enum Stmt {
     Return(Expr),
     Decl { name: String, init: Expr },
+    If { cond: Expr, then: Box<Stmt> },
 }
 
 #[derive(Debug, Clone)]
@@ -97,11 +103,35 @@ impl Parser {
                 self.expect(Token::Semicolon);
                 Stmt::Decl { name, init }
             }
+            Token::If => {
+                self.bump();
+                self.expect(Token::LParen);
+                let cond = self.parse_expr();       
+                self.expect(Token::RParen);
+                let then = Box::new(self.parse_statement());
+                Stmt::If { cond, then }
+            }
             other => panic!("expected statement, got {:?}", other),
         }
     }
 
     fn parse_expr(&mut self) -> Expr {
+        let left = self.parse_add();
+        let op = match self.peek() {
+            Token::Lt => CmpOp::Lt,
+            Token::Gt => CmpOp::Gt,
+            Token::Le => CmpOp::Le,
+            Token::Ge => CmpOp::Ge,
+            Token::EqEq => CmpOp::Eq,
+            Token::Neq => CmpOp::Neq,
+            _ => return left,          
+        };
+        self.bump();
+        let right = self.parse_add();
+        Expr::Compare { op, lhs: Box::new(left), rhs: Box::new(right) }
+    }
+
+    fn parse_add(&mut self) -> Expr {
         let mut left = self.parse_term();
         loop {
             let op = match self.peek() {
@@ -133,6 +163,8 @@ impl Parser {
 
     fn parse_factor(&mut self) -> Expr {
         match self.bump() {
+            Token::Minus => Expr::Neg(Box::new(self.parse_factor())),
+            Token::Plus => self.parse_factor(),
             Token::Number(n) => Expr::Number(n),
             Token::Ident(name) => Expr::Var(name),
             Token::LParen => {

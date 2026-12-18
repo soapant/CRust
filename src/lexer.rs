@@ -13,7 +13,14 @@ pub enum Token {
     Star,
     Equals,
     Slash,
+    Lt, 
+    Gt,
+    Le,
+    Ge,
+    EqEq,
+    Neq,
     Eof,
+    If,
 }
 
 pub fn lex(source: &str) -> Vec<Token> {
@@ -34,7 +41,34 @@ pub fn lex(source: &str) -> Vec<Token> {
             '-' => { tokens.push(Token::Minus); i += 1; }
             '*' => { tokens.push(Token::Star); i += 1; }
             '/' => { tokens.push(Token::Slash); i += 1; }
-            '=' => { tokens.push(Token::Equals); i += 1; }
+            '=' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::EqEq); i += 2;
+                } else {
+                    tokens.push(Token::Equals); i += 1;
+                }
+            }
+            '<' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::Le); i += 2;
+                } else {
+                    tokens.push(Token::Lt); i += 1;
+                }
+            }
+            '>' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::Ge); i += 2;
+                } else {
+                    tokens.push(Token::Gt); i += 1;
+                }
+            }
+            '!' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::Neq); i += 2;
+                } else {
+                    panic!("unexpected char: !");
+                }
+            }
             '0'..='9' => {
                 let start = i;
                 while i < bytes.len() && (bytes[i] as char).is_ascii_digit() { i += 1; }
@@ -50,6 +84,7 @@ pub fn lex(source: &str) -> Vec<Token> {
                 tokens.push(match word {
                     "int" => Token::Int,
                     "return" => Token::Return,
+                    "if" => Token::If,
                     _ => Token::Ident(word.to_string()),
                 });
             }
