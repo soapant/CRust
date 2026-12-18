@@ -122,11 +122,14 @@ impl Codegen {
                         s.push_str("    mov %ecx, %eax\n");   
                     }
                     crate::parser::BinOp::Mul => s.push_str("    imul %ecx, %eax\n"),
-                    crate::parser::BinOp::Div => {
-                        s.push_str("    mov %eax, %r8d\n");   
-                        s.push_str("    mov %ecx, %eax\n");   
-                        s.push_str("    cdq\n");              
-                        s.push_str("    idiv %r8d\n");        
+                    crate::parser::BinOp::Div | crate::parser::BinOp::Mod => {
+                        s.push_str("    mov %eax, %r8d\n");
+                        s.push_str("    mov %ecx, %eax\n");
+                        s.push_str("    cdq\n");
+                        s.push_str("    idiv %r8d\n");
+                        if *op == crate::parser::BinOp::Mod {
+                            s.push_str("    mov %edx, %eax\n");
+                        }
                     }
                 }
                 s

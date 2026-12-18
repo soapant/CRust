@@ -13,6 +13,12 @@ pub enum Token {
     Star,
     Equals,
     Slash,
+    Percent,
+    PlusEq,
+    MinusEq,
+    StarEq,
+    SlashEq,
+    PercentEq,
     Lt, 
     Gt,
     Le,
@@ -38,10 +44,41 @@ pub fn lex(source: &str) -> Vec<Token> {
             '{' => { tokens.push(Token::LBrace); i += 1; }
             '}' => { tokens.push(Token::RBrace); i += 1; }
             ';' => { tokens.push(Token::Semicolon); i += 1; }
-            '+' => { tokens.push(Token::Plus); i += 1; }
-            '-' => { tokens.push(Token::Minus); i += 1; }
-            '*' => { tokens.push(Token::Star); i += 1; }
-            '/' => { tokens.push(Token::Slash); i += 1; }
+            '+' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::PlusEq); i += 2;
+                } else {
+                    tokens.push(Token::Plus); i += 1;
+                }
+            }
+            '-' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::MinusEq); i += 2;
+                } else {
+                    tokens.push(Token::Minus); i += 1;
+                }
+            }
+            '*' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::StarEq); i += 2;
+                } else {
+                    tokens.push(Token::Star); i += 1;
+                }
+            }
+            '/' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::SlashEq); i += 2;
+                } else {
+                    tokens.push(Token::Slash); i += 1;
+                }
+            }
+            '%' => {
+                if i + 1 < bytes.len() && bytes[i+1] == b'=' {
+                    tokens.push(Token::PercentEq); i += 2;
+                } else {
+                    tokens.push(Token::Percent); i += 1;
+                }
+            }
             '=' => {
                 if i + 1 < bytes.len() && bytes[i+1] == b'=' {
                     tokens.push(Token::EqEq); i += 2;

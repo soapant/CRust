@@ -13,7 +13,7 @@ pub enum Expr {
 pub enum CmpOp { Lt, Gt, Le, Ge, Eq, Neq }
 
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub enum BinOp { Add, Sub, Mul, Div }
+pub enum BinOp { Add, Sub, Mul, Div, Mod }
 
 #[derive(Debug, Clone)]
 pub enum Stmt {
@@ -136,12 +136,29 @@ impl Parser {
                     Token::Ident(s) => s,
                     other => panic!("expected variable name, got {:?}", other),
                 };
-                self.expect(Token::Equals);
-                let expr = self.parse_expr();
+                // `x op= e` desugars to `x = x op e`, reusing Assign codegen.
+                let expr = match self.bump() {
+                    Token::Equals => self.parse_expr(),
+                    Token::PlusEq => self.compound(BinOp::Add, &name),
+                    Token::MinusEq => self.compound(BinOp::Sub, &name),
+                    Token::StarEq => self.compound(BinOp::Mul, &name),
+                    Token::SlashEq => self.compound(BinOp::Div, &name),
+                    Token::PercentEq => self.compound(BinOp::Mod, &name),
+                    other => panic!("expected assignment operator, got {:?}", other),
+                };
                 self.expect(Token::Semicolon);
                 Stmt::Assign { name, expr }
             }
             other => panic!("expected statement, got {:?}", other),
+        }
+    }
+
+    fn compound(&mut self, op: BinOp, name: &str) -> Expr {
+        let rhs = self.parse_expr();
+        Expr::Binary {
+            op,
+            lhs: Box::new(Expr::Var(name.to_string())),
+            rhs: Box::new(rhs),
         }
     }
 
@@ -182,6 +199,7 @@ impl Parser {
             let op = match self.peek() {
                 Token::Star => BinOp::Mul,
                 Token::Slash => BinOp::Div,
+                Token::Percent => BinOp::Mod,
                 _ => break,
             };
             self.bump();
